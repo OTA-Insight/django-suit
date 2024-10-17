@@ -1,0 +1,64 @@
+include:
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-oi-mr-pipelines.yaml
+
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-pythonpackage.yml
+
+  - component: git.otainsight.com/public-tooling/cicd-components/security-scanner-cicd-components/security-scanner@1
+
+  - project: Public-tooling/python-shared-config
+    file: tooling-ci.yml
+    ref: v0.2.4
+
+default:
+  tags: ["k8s"]
+
+variables:
+  PACKAGE_NAME: $PACKAGE_NAME
+
+stages:
+  - analysis
+  - test
+  - deploy
+
+Type checking:
+  extends: .python_enforced_type_checking
+  stage: test
+  image: $PYTHON_CODEQUALITY_IMAGE_BASE:$PYTHON_MAJOR_VERSION
+  before_script:
+    - pip install -r ./requirements-dev.txt
+    - !reference [.python_enforced_type_checking, before_script]
+
+Ruff version check:
+  extends: .ruff_version_check
+
+Ruff Linting + isort:
+  extends: .generic_ruff_check
+  needs:
+    - "Ruff version check"
+
+Ruff Formatting:
+  extends: .generic_ruff_format
+  needs:
+    - "Ruff version check"
+
+Code Quality:
+  extends: .generic_python_static_analysis
+  variables:
+    ISORT_CMD: "" # <- Disables isort
+
+tests:
+  extends: .pythonpackage_run_pytest
+
+Coverage:
+  extends: .generic_coverage_pages_python_feature_branch
+
+Deploy:
+  extends: .pythonpackage_deploy_to_gemfury
+
+Deploy Prerelease:
+  extends: .pythonpackage_deploy_prerelease_to_gemfury
+
+pages:
+  extends: .generic_coverage_pages_python_master
