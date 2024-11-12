@@ -13,7 +13,6 @@ try:
     from urllib.parse import parse_qs
 except ImportError:
     # Python 2.5+
-    from urlparse import urlparse
 
     try:
         # Python 2.6+
@@ -173,7 +172,7 @@ def headers_handler(result_headers, cl):
         field_name = cl.list_display[i]
         if field_name == "action_checkbox":
             continue
-        if not attrib_key in header:
+        if attrib_key not in header:
             header[attrib_key] = mark_safe(' class=""')
 
         pattern = 'class="'

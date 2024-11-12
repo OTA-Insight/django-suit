@@ -1,4 +1,3 @@
-import django
 from django import template
 from django.contrib import admin
 from django.contrib.admin import AdminSite
