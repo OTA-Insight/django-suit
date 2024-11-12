@@ -1,64 +1,108 @@
 include:
   - project: Public-tooling/cicd-templates
     file: .gitlab-ci-oi-mr-pipelines.yaml
-
   - project: Public-tooling/cicd-templates
-    file: .gitlab-ci-pythonpackage.yml
+    file: .gitlab-ci-bash.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-dockerbuild.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-sentry.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-generic.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-python.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-editorconfig.yml
+  - project: Public-tooling/python-shared-config
+    ref: v0.3.0
+    file: tooling-ci.yml
+
 
   - component: git.otainsight.com/public-tooling/cicd-components/security-scanner-cicd-components/security-scanner@1
 
-  - project: Public-tooling/python-shared-config
-    file: tooling-ci.yml
-    ref: v0.2.4
+
+variables:
+  PYTHON_MAJOR_VERSION: "3.10"
+  GCLOUD_GCR_PROJECT: famous-fiber-137112
+  GCLOUD_PROJECT: erudite-river-707
+  CI_IMAGE: europe-docker.pkg.dev/famous-fiber-137112/ci-images/usermanagement:$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHA
+  LIVE_IMAGE: europe-docker.pkg.dev/famous-fiber-137112/deployed-images/usermanagement:$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHA
+  MICROSERVICE_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-microservice
+  MICROSERVICE_HELM_CHART_VERSION: 1.17.2
+  DEPLOYMENT_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-deployment
+  DEPLOYMENT_HELM_CHART_VERSION: 1.3.4
+  CRONJOB_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-cronjobs
+  CRONJOB_HELM_CHART_VERSION: 2.2.1
+  MYSQL_IMAGE: mysql:8.0.31  # see https://cloud.google.com/sql/docs/mysql/db-versions for which version staging/production cloudsql uses
+  ELASTICSEARCH_IMAGE: elasticsearch:7.17.3
+  # Registry to use when defining services that pull Docker images, in order to avoid hitting the Docker hub rate limit
+  SERVICES_REGISTRY: europe-west1-docker.pkg.dev/oi-gitlab/ci-dockerhub-remote-registry
 
 default:
   tags: ["k8s"]
 
-variables:
-  PACKAGE_NAME: $PACKAGE_NAME
-
 stages:
+  - infrastructure
   - analysis
+  - pre-build
+  - build
+  - migration_check
+  - documentation_generate
   - test
   - deploy
 
-Type checking:
-  extends: .python_enforced_type_checking
-  stage: test
-  image: $PYTHON_CODEQUALITY_IMAGE_BASE:$PYTHON_MAJOR_VERSION
-  before_script:
-    - pip install -r ./requirements-dev.txt
-    - !reference [.python_enforced_type_checking, before_script]
+Editorconfig Check:
+  extends: .generic_editorconfig
 
-Ruff version check:
-  extends: .ruff_version_check
+UV Compile:
+  extends: .uv_compile
+
 
 Ruff Linting + isort:
   extends: .generic_ruff_check
-  needs:
-    - "Ruff version check"
 
 Ruff Formatting:
   extends: .generic_ruff_format
-  needs:
-    - "Ruff version check"
 
-Code Quality:
-  extends: .generic_python_static_analysis
-  variables:
-    ISORT_CMD: "" # <- Disables isort
+Bash Formatting:
+  extends: .generic_shfmt_check
+  rules:
+    - changes:
+        - "**/*.sh"
+      when: on_success
 
-tests:
-  extends: .pythonpackage_run_pytest
+Bash Lint:
+  extends: .generic_shellcheck
+  rules:
+    - changes:
+        - "**/*.sh"
+      when: on_success
 
-Coverage:
-  extends: .generic_coverage_pages_python_feature_branch
+yaml_lint:
+  extends: .generic_yaml
 
-Deploy:
-  extends: .pythonpackage_deploy_to_gemfury
+Optional type checking:
+  extends: .python_optional_type_checking
+  stage: test
+  needs: ["build-dev"]
+  image: ${CI_IMAGE}-dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: never
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+      when: on_success
+      interruptible: false
+    - when: on_success
 
-Deploy Prerelease:
-  extends: .pythonpackage_deploy_prerelease_to_gemfury
-
-pages:
-  extends: .generic_coverage_pages_python_master
+Required type checking:
+  extends: .python_enforced_type_checking
+  stage: test
+  needs: ["build-dev"]
+  image: ${CI_IMAGE}-dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: never
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+      when: on_success
+      interruptible: false
+    - when: on_success
