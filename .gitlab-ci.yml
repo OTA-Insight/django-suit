@@ -1,22 +1,68 @@
-variables:
-  SUBMODULE_PATH: ./
-  SKIP_VERSION_CHECK: "true"
-  RUFF_CONFIG: ruff/pyproject.toml
-
 include:
   - project: Public-tooling/cicd-templates
     file: .gitlab-ci-oi-mr-pipelines.yaml
   - project: Public-tooling/cicd-templates
     file: .gitlab-ci-bash.yml
   - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-dockerbuild.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-sentry.yml
+  - project: Public-tooling/cicd-templates
     file: .gitlab-ci-generic.yml
-  - "tooling-ci.yml"
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-python.yml
+  - project: Public-tooling/cicd-templates
+    file: .gitlab-ci-editorconfig.yml
+  - project: Public-tooling/python-shared-config
+    ref: v0.3.0
+    file: tooling-ci.yml
+
+
+  - component: git.otainsight.com/public-tooling/cicd-components/security-scanner-cicd-components/security-scanner@1
+
+
+variables:
+  PYTHON_MAJOR_VERSION: "3.10"
+  GCLOUD_GCR_PROJECT: famous-fiber-137112
+  GCLOUD_PROJECT: erudite-river-707
+  CI_IMAGE: europe-docker.pkg.dev/famous-fiber-137112/ci-images/usermanagement:$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHA
+  LIVE_IMAGE: europe-docker.pkg.dev/famous-fiber-137112/deployed-images/usermanagement:$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHA
+  MICROSERVICE_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-microservice
+  MICROSERVICE_HELM_CHART_VERSION: 1.17.2
+  DEPLOYMENT_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-deployment
+  DEPLOYMENT_HELM_CHART_VERSION: 1.3.4
+  CRONJOB_HELM_CHART: oci://europe-west1-docker.pkg.dev/oi-gitlab/helm-charts/oi-cronjobs
+  CRONJOB_HELM_CHART_VERSION: 2.2.1
+  MYSQL_IMAGE: mysql:8.0.31  # see https://cloud.google.com/sql/docs/mysql/db-versions for which version staging/production cloudsql uses
+  ELASTICSEARCH_IMAGE: elasticsearch:7.17.3
+  # Registry to use when defining services that pull Docker images, in order to avoid hitting the Docker hub rate limit
+  SERVICES_REGISTRY: europe-west1-docker.pkg.dev/oi-gitlab/ci-dockerhub-remote-registry
+
+default:
+  tags: ["k8s"]
 
 stages:
+  - infrastructure
   - analysis
+  - pre-build
+  - build
+  - migration_check
+  - documentation_generate
+  - test
+  - deploy
 
-yaml_lint:
-  extends: .generic_yaml
+Editorconfig Check:
+  extends: .generic_editorconfig
+
+UV Compile:
+  extends: .uv_compile
+
+
+Ruff Linting + isort:
+  extends: .generic_ruff_check
+
+Ruff Formatting:
+  extends: .generic_ruff_format
 
 Bash Formatting:
   extends: .generic_shfmt_check
@@ -32,15 +78,31 @@ Bash Lint:
         - "**/*.sh"
       when: on_success
 
-TOML Lint:
-  extends: .generic_toml_lint
+yaml_lint:
+  extends: .generic_yaml
+
+Optional type checking:
+  extends: .python_optional_type_checking
+  stage: test
+  needs: ["build-dev"]
+  image: ${CI_IMAGE}-dev
   rules:
-    - changes:
-        - "**/*.toml"
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: never
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
       when: on_success
+      interruptible: false
+    - when: on_success
 
-Ruff Linting + isort:
-  extends: .generic_ruff_check
-
-Ruff Formatting:
-  extends: .generic_ruff_format
+Required type checking:
+  extends: .python_enforced_type_checking
+  stage: test
+  needs: ["build-dev"]
+  image: ${CI_IMAGE}-dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: never
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+      when: on_success
+      interruptible: false
+    - when: on_success
