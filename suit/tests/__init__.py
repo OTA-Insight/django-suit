@@ -1,13 +1,17 @@
 import django
+
 try:
     # Django 1.9+
     django.setup()
 except Exception:
     pass
 
-from suit.tests.templatetags.suit_menu import SuitMenuTestCase, \
-    SuitMenuAdminRootURLTestCase, SuitMenuAdminI18NURLTestCase, \
-    SuitMenuAdminCustomURLTestCase
+from suit.tests.templatetags.suit_menu import (
+    SuitMenuTestCase,
+    SuitMenuAdminRootURLTestCase,
+    SuitMenuAdminI18NURLTestCase,
+    SuitMenuAdminCustomURLTestCase,
+)
 from suit.tests.templatetags.suit_tags import SuitTagsTestCase
 from suit.tests.templatetags.suit_list import SuitListTestCase
 from suit.tests.templates.form_tabs import FormTabsTestCase

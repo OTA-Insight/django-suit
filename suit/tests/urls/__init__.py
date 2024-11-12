@@ -9,17 +9,18 @@ try:
     from django.urls import re_path
 
     urlpatterns = [
-        re_path(r'^admin/', admin.site.urls),
+        re_path(r"^admin/", admin.site.urls),
     ]
 except ImportError:
     try:
         from django.conf.urls import patterns
+
         urlpatterns = patterns(
-            '',
+            "",
             # Examples for custom menu
-            url(r'^admin/', include(admin.site.urls)),
+            url(r"^admin/", include(admin.site.urls)),
         )
     except ImportError:  # Django 1.10+
         urlpatterns = [
-            url(r'^admin/', include(admin.site.urls)),
+            url(r"^admin/", include(admin.site.urls)),
         ]

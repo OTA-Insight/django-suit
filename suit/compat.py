@@ -6,6 +6,7 @@ Based on:
 https://github.com/django-debug-toolbar/django-debug-toolbar/blob/master/debug_toolbar/compat.py
 
 """
+
 import django
 
 try:

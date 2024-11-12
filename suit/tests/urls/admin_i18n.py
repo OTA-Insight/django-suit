@@ -4,7 +4,8 @@ from django.contrib import admin
 
 admin.autodiscover()
 
-urlpatterns = i18n_patterns('',
+urlpatterns = i18n_patterns(
+    "",
     # Examples for custom menu
-    url(r'^admin/', include(admin.site.urls)),
+    url(r"^admin/", include(admin.site.urls)),
 )

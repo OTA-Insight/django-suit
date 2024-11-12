@@ -3,7 +3,8 @@ from django.contrib import admin
 
 admin.autodiscover()
 
-urlpatterns = patterns('',
+urlpatterns = patterns(
+    "",
     # Examples for custom menu
-    url(r'^', include(admin.site.urls)),
+    url(r"^", include(admin.site.urls)),
 )

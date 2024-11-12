@@ -5,23 +5,20 @@ from . import VERSION
 
 def default_config():
     return {
-        'VERSION': VERSION,
-
+        "VERSION": VERSION,
         # configurable
-        'ADMIN_NAME': 'Django Suit',
-        'HEADER_DATE_FORMAT': 'l, jS F Y',
-        'HEADER_TIME_FORMAT': 'H:i',
-
+        "ADMIN_NAME": "Django Suit",
+        "HEADER_DATE_FORMAT": "l, jS F Y",
+        "HEADER_TIME_FORMAT": "H:i",
         # form
-        'SHOW_REQUIRED_ASTERISK': True,
-        'CONFIRM_UNSAVED_CHANGES': True,
-
+        "SHOW_REQUIRED_ASTERISK": True,
+        "CONFIRM_UNSAVED_CHANGES": True,
         # menu
-        'SEARCH_URL': '/admin/auth/user/',
-        'MENU_OPEN_FIRST_CHILD': True,
-        'MENU_ICONS': {
-            'auth': 'icon-lock',
-            'sites': 'icon-leaf',
+        "SEARCH_URL": "/admin/auth/user/",
+        "MENU_OPEN_FIRST_CHILD": True,
+        "MENU_ICONS": {
+            "auth": "icon-lock",
+            "sites": "icon-leaf",
         },
         # 'MENU_EXCLUDE': ('auth.group',),
         # 'MENU': (
@@ -30,14 +27,13 @@ def default_config():
         #     {'label': 'Settings', 'icon':'icon-cog', 'models': ('auth.user', 'auth.group')},
         #     {'label': 'Support', 'icon':'icon-question-sign', 'url': '/support/'},
         # ),
-
         # misc
-        'LIST_PER_PAGE': 20
+        "LIST_PER_PAGE": 20,
     }
 
 
 def get_config(param=None):
-    config_key = 'SUIT_CONFIG'
+    config_key = "SUIT_CONFIG"
     if hasattr(settings, config_key):
         config = getattr(settings, config_key, {})
     else:
@@ -49,12 +45,14 @@ def get_config(param=None):
         return value
     return config
 
+
 # Reverse default actions position
 ModelAdmin.actions_on_top = False
 ModelAdmin.actions_on_bottom = True
 
 # Set global list_per_page
-ModelAdmin.list_per_page = get_config('LIST_PER_PAGE')
+ModelAdmin.list_per_page = get_config("LIST_PER_PAGE")
+
 
 def setup_filer():
     from suit.widgets import AutosizedTextarea
@@ -63,10 +61,10 @@ def setup_filer():
     from filer.admin import FolderAdmin
 
     def ensure_meta_widgets(meta_cls):
-        if not hasattr(meta_cls, 'widgets'):
+        if not hasattr(meta_cls, "widgets"):
             meta_cls.widgets = {}
 
-        meta_cls.widgets['description'] = AutosizedTextarea
+        meta_cls.widgets["description"] = AutosizedTextarea
 
     ensure_meta_widgets(ImageAdminForm.Meta)
     ensure_meta_widgets(FileAdminChangeFrom.Meta)
@@ -74,5 +72,5 @@ def setup_filer():
     FolderAdmin.actions_on_bottom = True
 
 
-if 'filer' in settings.INSTALLED_APPS:
+if "filer" in settings.INSTALLED_APPS:
     setup_filer()
