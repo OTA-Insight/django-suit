@@ -32,6 +32,12 @@ Configuration sample you can use as a start::
 
   # Django Suit configuration example
   SUIT_CONFIG = {
+      # environemnt
+      # 'ENVIRONMENT': 'production', # Default 'production'
+
+      # favicon
+      # 'SITE_FAVICON_URL': '/my_app/img/favicon.ico'
+
       # header
       # 'ADMIN_NAME': 'Django Suit',
       # 'HEADER_DATE_FORMAT': 'l, j. F Y',
@@ -60,6 +66,27 @@ Configuration sample you can use as a start::
       # 'LIST_PER_PAGE': 15
   }
 
+
+ENVIRONMENT
+^^^^^^^^^^
+
+Environment that the admin is running in. This can be used to conditionally load different
+CSS/JS files or to change the admin name. Default is ``production``.::
+
+  SUIT_CONFIG = {
+      'ENVIRONMENT': 'staging'
+  }
+
+SITE_FAVICON_URL
+^^^^^^^^^^^^
+
+Path to favicon file::
+
+  from django.contrib.staticfiles.templatetags.staticfiles import static
+
+  SUIT_CONFIG = {
+      'SITE_FAVICON_URL': '/static/img/favicon.ico'
+  }
 
 Header
 ------

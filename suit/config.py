@@ -7,6 +7,9 @@ def default_config():
     return {
         'VERSION': VERSION,
 
+        # environment
+        'ENVIRONMENT': 'production',
+
         # configurable
         'ADMIN_NAME': 'Django Suit',
         'HEADER_DATE_FORMAT': 'l, jS F Y',
