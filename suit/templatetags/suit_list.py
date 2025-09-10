@@ -1,5 +1,5 @@
 from copy import copy
-from inspect import getargspec
+
 
 import django
 
@@ -17,6 +17,17 @@ from suit.compat import tpl_context_class
 # to use in the implementations below. Older versions of django will use the old implementation and will keep working.
 # There are corresponding CSS changes in suit/static/suit/less/ui/pagination.less to fix the pagination, as the code below generates different html objects.
 USE_NEW_DJANGO_ADMIN_PAGINATION = django.get_version() >= '3.2'
+
+try:
+    from inspect import getargspec
+except ImportError:
+    # Fallback for Python 3.11+
+    from inspect import getfullargspec
+    def getargspec(func):
+        """Compatibility wrapper for getargspec using getfullargspec."""
+        fullspec = getfullargspec(func)
+        return (fullspec.args, fullspec.varargs, fullspec.varkw, fullspec.defaults)
+
 
 try:
     # Python 3.
