@@ -480,7 +480,8 @@ class Menu(object):
         try:
             return reverse(url)
         except:
-            return url
+            # A reverse or lazy_reverse is given, resolve it
+            return str(url)
 
     def make_menu_from_old_format(self, conf_order):
         import sys
