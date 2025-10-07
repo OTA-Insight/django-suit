@@ -5,11 +5,10 @@ from suit.tests.mixins import ModelsTestCaseMixin, UserTestCaseMixin
 from suit.tests.models import test_app_label
 
 try:
-    from django.core.urlresolvers import reverse
+    from django.core.urlresolvers import reverse, reverse_lazy
 except ImportError:
     # For Django >= 2.0
-    from django.urls import reverse
-
+    from django.urls import reverse, reverse_lazy
 
 # conditional import, force_unicode was renamed in Django 1.5
 try:
@@ -50,7 +49,12 @@ class SuitMenuTestCase(ModelsTestCaseMixin, UserTestCaseMixin):
                 {'label': 'C5', 'url': '/c/5', 'models':
                     ('%s.book' % app_label,)},
                 {'label': 'C6', 'url': 'admin:index', 'models':
-                    ({'label': 'mx', 'url': 'admin:index'},)},
+                    (
+                        {'label': 'mx', 'url': 'admin:index'},
+                        {'label': 'nx', 'url': reverse('admin:index')},
+                        {'label': 'ox', 'url': reverse_lazy('admin:index')},
+                    )
+                 },
                 {'label': 'C7', 'url': '%s.book' % app_label},
                 {'app': app_label, 'models': []},
                 {'app': app_label, 'models': ['book', 'album']},
@@ -179,6 +183,8 @@ class SuitMenuTestCase(ModelsTestCaseMixin, UserTestCaseMixin):
         expected_url = reverse('admin:index')
         self.assertEqual(menu[i]['url'], expected_url)
         self.assertEqual(menu[i]['models'][0]['url'], expected_url)
+        self.assertEqual(menu[i]['models'][1]['url'], expected_url)
+        self.assertEqual(menu[i]['models'][2]['url'], expected_url)
 
         i += 1 # with url by model
         books_url = reverse('admin:%s_book_changelist' % app_label)
