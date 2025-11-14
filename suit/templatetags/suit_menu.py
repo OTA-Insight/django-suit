@@ -426,7 +426,7 @@ class Menu(object):
         for model in app['models']:
             if not match_by_name:
                 # Mark as active by url or model plural name match
-                model['is_active'] = self.request.path == model['url']
+                model['is_active'] = self.request.path == str(model['url'])
             else:
                 model['is_active'] = self.ctx_model_plural == model[
                     'label'].lower()
@@ -443,7 +443,7 @@ class Menu(object):
         """
         for app in menu:
             for model in app['models']:
-                if model['url'] and self.request.path.startswith(model['url']):
+                if model['url'] and self.request.path.startswith(str(model['url'])):
                     model['is_active'] = True
                     app['is_active'] = self.app_activated = True
                     break
